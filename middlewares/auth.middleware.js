@@ -13,7 +13,8 @@ async function verificarToken(req, res, next) {
       algorithms: ["HS256"],
       issuer: "vozycontrol"
     });
-    const usuario = await Usuario.findById(payload.sub).select("_id nombre email rol");
+    const usuario = await Usuario.findById(payload.sub)
+      .select("_id nombre email rol telefono fotoPerfil.mimetype");
     if (!usuario) return res.status(401).json({ message: "La cuenta ya no está disponible." });
     req.usuario = usuario;
     next();

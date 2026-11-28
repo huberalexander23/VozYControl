@@ -6,22 +6,30 @@
 <meta name="description" content="Consulta el estado de tus reportes en VozYControl.">
 <title>VozYControl — Mi panel</title>
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/panel.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Saltar al contenido principal</a>
 <div class="app-shell">
 <header class="dashboard-header">
   <div class="dashboard-header-inner">
-    <span class="eyebrow">Hola,</span>
+    <span class="eyebrow">TU ESPACIO · HOLA</span>
     <h1 class="dashboard-name" id="dashboard-name">María Fernández</h1>
     <a href="#" class="logout-link" data-auth-logout>Salir</a>
   </div>
 </header>
 <main id="main" class="page-pad dashboard-page">
-  <section aria-label="Resumen de reportes">
+  <section class="dashboard-summary" aria-labelledby="summary-title">
+    <h2 class="dashboard-section-title" id="summary-title">Resumen de actividad</h2>
     <div class="stat-row">
-      <article class="stat-card"><div class="stat-value accent" id="active-count">0</div><div class="stat-label">Reportes activos</div></article>
-      <article class="stat-card"><div class="stat-value success" id="resolved-count">0</div><div class="stat-label">Resueltos</div></article>
+      <article class="stat-card">
+        <div class="stat-card-top"><span class="stat-label">Reportes activos</span><span class="stat-icon accent" aria-hidden="true">↗</span></div>
+        <div class="stat-value accent" id="active-count">0</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-card-top"><span class="stat-label">Resueltos</span><span class="stat-icon success" aria-hidden="true">✓</span></div>
+        <div class="stat-value success" id="resolved-count">0</div>
+      </article>
     </div>
   </section>
   <div class="section-heading-row">
@@ -39,6 +47,6 @@
   <a class="tab" href="perfil.html"><span aria-hidden="true">♙</span>Perfil</a>
 </nav>
 </div>
-<script src="js/main.js" defer></script>
+<script src="js/panel.js" defer></script>
 </body>
 </html>

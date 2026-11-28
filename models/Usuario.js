@@ -1,6 +1,12 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 
+const profilePhotoSchema = new mongoose.Schema({
+  mimetype: { type: String, enum: ["image/jpeg", "image/png", "image/webp"] },
+  size: Number,
+  data: { type: Buffer, select: false }
+}, { _id: false });
+
 const usuarioSchema = new mongoose.Schema({
   nombre: { type: String, required: true, trim: true, maxlength: 100 },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true, maxlength: 180 },
@@ -11,7 +17,9 @@ const usuarioSchema = new mongoose.Schema({
     required: function () { return !this.googleId; }
   },
   googleId: { type: String, unique: true, sparse: true },
-  rol: { type: String, enum: ["ciudadano", "admin"], default: "ciudadano" }
+  rol: { type: String, enum: ["ciudadano", "admin"], default: "ciudadano" },
+  telefono: { type: String, trim: true, maxlength: 24, default: "" },
+  fotoPerfil: { type: profilePhotoSchema, default: null }
 }, { timestamps: true });
 
 usuarioSchema.pre("save", async function () {

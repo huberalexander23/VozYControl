@@ -14,7 +14,9 @@ function usuarioPublico(usuario) {
     id: usuario._id,
     nombre: usuario.nombre,
     email: usuario.email,
-    rol: usuario.rol
+    rol: usuario.rol,
+    telefono: usuario.telefono || "",
+    hasProfilePhoto: Boolean(usuario.fotoPerfil?.mimetype)
   };
 }
 
@@ -69,6 +71,50 @@ async function perfil(req, res) {
   return res.json({ usuario: usuarioPublico(req.usuario) });
 }
 
+async function actualizarPerfil(req, res, next) {
+  try {
+    const telefono = String(req.body.telefono || "").trim();
+    const digits = telefono.replace(/\D/g, "");
+    if (telefono && (!/^\+?[\d\s().-]+$/.test(telefono) || digits.length < 7 || digits.length > 15)) {
+      return res.status(400).json({ message: "Ingresa un número de celular válido." });
+    }
+
+    const usuario = await Usuario.findById(req.usuario._id);
+    if (!usuario) return res.status(404).json({ message: "Usuario no encontrado." });
+
+    usuario.telefono = telefono;
+    if (req.file) {
+      usuario.fotoPerfil = {
+        mimetype: req.file.mimetype,
+        size: req.file.size,
+        data: req.file.buffer
+      };
+    }
+
+    await usuario.save();
+    return res.json({ message: "Perfil actualizado correctamente.", usuario: usuarioPublico(usuario) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function fotoPerfil(req, res, next) {
+  try {
+    const usuario = await Usuario.findById(req.usuario._id)
+      .select("fotoPerfil.mimetype +fotoPerfil.data");
+    if (!usuario?.fotoPerfil?.data) {
+      return res.status(404).json({ message: "No hay una foto de perfil." });
+    }
+
+    res.set("Content-Type", usuario.fotoPerfil.mimetype);
+    res.set("Content-Disposition", "inline");
+    res.set("Cache-Control", "private, no-store");
+    return res.send(usuario.fotoPerfil.data);
+  } catch (error) {
+    next(error);
+  }
+}
+
 function logout(req, res) {
   res.clearCookie("vozy_token", {
     httpOnly: true,
@@ -79,4 +125,13 @@ function logout(req, res) {
   res.json({ message: "Sesión cerrada." });
 }
 
-module.exports = { registrar, login, perfil, logout, iniciarSesion, usuarioPublico };
+module.exports = {
+  registrar,
+  login,
+  perfil,
+  actualizarPerfil,
+  fotoPerfil,
+  logout,
+  iniciarSesion,
+  usuarioPublico
+};

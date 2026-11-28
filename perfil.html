@@ -23,8 +23,23 @@
   <section class="profile-details" aria-labelledby="profile-details-title">
     <h2 id="profile-details-title" class="section-title">Mis datos</h2>
     <div class="profile-detail"><span>Correo electrónico</span><strong id="profile-email">—</strong></div>
+    <div class="profile-detail"><span>Celular</span><strong id="profile-phone-display">No registrado</strong></div>
     <div class="profile-detail"><span>Ciudad</span><strong>Cali, Valle del Cauca</strong></div>
   </section>
+  <form id="profile-form" class="profile-details profile-edit" enctype="multipart/form-data">
+    <h2 class="section-title">Actualizar perfil</h2>
+    <div class="field">
+      <label for="profile-phone">Número de celular</label>
+      <input type="tel" id="profile-phone" name="telefono" autocomplete="tel" maxlength="24" placeholder="+57 300 123 4567">
+    </div>
+    <div class="field">
+      <label for="profile-photo">Foto de perfil</label>
+      <input type="file" id="profile-photo" name="foto" accept="image/jpeg,image/png,image/webp">
+      <p class="service-desc">JPG, PNG o WEBP. Máximo 5 MB.</p>
+    </div>
+    <button type="submit" class="btn btn-accent btn-full">Guardar cambios</button>
+    <p id="profile-status" class="form-note" role="status" aria-live="polite" hidden></p>
+  </form>
   <a href="#" class="btn btn-secondary btn-full" data-auth-logout>Cerrar sesión</a>
 </main>
 <nav class="tabbar" aria-label="Navegación principal">

@@ -9,6 +9,7 @@ const evidenceSchema = new mongoose.Schema({
 
 const reportSchema = new mongoose.Schema({
   usuario: { type: mongoose.Schema.Types.ObjectId, ref: "Usuario", required: true, index: true },
+  createdByRole: { type: String, enum: ["ciudadano", "admin"], default: "ciudadano" },
   category: { type: String, required: true, enum: ["Agua potable", "Salud", "Educación", "Energía"] },
   location: { type: String, required: true, trim: true, maxlength: 180 },
   description: { type: String, required: true, trim: true, maxlength: 3000 },

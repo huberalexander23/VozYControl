@@ -128,13 +128,55 @@ const upload = multer({
 
 app.get("/api/reportes", verificarToken, async (req, res, next) => {
   try {
-    const filter = req.usuario.rol === "admin" ? {} : { usuario: req.usuario._id };
-    const reports = await Report.find(filter)
+    const filter = req.usuario.rol === "admin"
+      ? {}
+      : { usuario: req.usuario._id, createdByRole: { $ne: "admin" } };
+    const foundReports = await Report.find(filter)
       .select("-evidence.data")
+      .populate("usuario", "rol")
       .sort({ createdAt: -1 })
       .limit(100)
       .lean();
-    res.json({ reports });
+    const reports = foundReports.map((report) => ({
+      ...report,
+      usuario: report.usuario?._id || report.usuario,
+      createdByRole: report.createdByRole || report.usuario?.rol || "ciudadano"
+    }));
+    const visibleReports = req.usuario.rol === "admin"
+      ? reports
+      : reports.filter((report) => report.createdByRole !== "admin")
+        .map(({ createdByRole, ...report }) => report);
+    res.json({ reports: visibleReports });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get("/api/reportes/:id/evidencia", verificarToken, async (req, res, next) => {
+  try {
+    const report = await Report.findById(req.params.id)
+      .select("usuario evidence createdByRole")
+      .populate("usuario", "rol");
+    if (!report) return res.status(404).json({ message: "Reporte no encontrado." });
+
+    const ownerId = report.usuario?._id || report.usuario;
+    const isOwner = ownerId.toString() === req.usuario._id.toString();
+    const createdByAdmin = report.createdByRole === "admin" || report.usuario?.rol === "admin";
+    if (req.usuario.rol !== "admin" && createdByAdmin) {
+      return res.status(403).json({ message: "Este reporte es privado." });
+    }
+    if (req.usuario.rol !== "admin" && !isOwner) {
+      return res.status(403).json({ message: "No tienes permiso para ver esta evidencia." });
+    }
+
+    if (!report.evidence?.data || !report.evidence.mimetype?.startsWith("image/")) {
+      return res.status(404).json({ message: "El reporte no tiene una imagen adjunta." });
+    }
+
+    res.set("Content-Type", report.evidence.mimetype);
+    res.set("Content-Disposition", "inline");
+    res.set("Cache-Control", "private, max-age=300");
+    res.send(report.evidence.data);
   } catch (error) {
     next(error);
   }
@@ -159,6 +201,7 @@ app.post("/api/reportes", verificarToken, upload.single("evidencia"), async (req
 
     const report = await Report.create({
       usuario: req.usuario._id,
+      createdByRole: req.usuario.rol,
       reporterName: req.usuario.nombre,
       category,
       location,
@@ -206,6 +249,16 @@ app.patch("/api/reportes/:id/estado", verificarToken, permitirRoles("admin"), as
   }
 });
 
+app.delete("/api/reportes/:id", verificarToken, permitirRoles("admin"), async (req, res, next) => {
+  try {
+    const report = await Report.findByIdAndDelete(req.params.id);
+    if (!report) return res.status(404).json({ message: "Reporte no encontrado." });
+    res.json({ message: "Reporte eliminado correctamente." });
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.use((error, req, res, next) => {
   if (error instanceof multer.MulterError) {
     const message = error.code === "LIMIT_FILE_SIZE"
@@ -214,7 +267,10 @@ app.use((error, req, res, next) => {
     return res.status(400).json({ message });
   }
 
-  if (error.message && error.message.startsWith("El archivo debe ser")) {
+  if (error.message && (
+    error.message.startsWith("El archivo debe ser") ||
+    error.message.startsWith("La foto debe ser")
+  )) {
     return res.status(400).json({ message: error.message });
   }
   if (error.name === "ValidationError") {

@@ -36,6 +36,19 @@
     <h2 class="section-title" id="reports-heading">Mis reportes</h2>
     <a href="reportar.html" class="new-report-link">＋ Nuevo reporte</a>
   </div>
+  <div class="report-tools">
+    <label class="report-search-box">
+      <span aria-hidden="true">⌕</span>
+      <input id="report-search" type="search" aria-label="Buscar reportes" placeholder="Buscar por descripción, categoría o ubicación">
+    </label>
+    <div class="report-filter-list" role="group" aria-label="Filtrar reportes por estado">
+      <button type="button" class="report-filter-button is-active" data-report-status="all" aria-pressed="true">Todos</button>
+      <button type="button" class="report-filter-button" data-report-status="Pendiente" aria-pressed="false">Pendientes</button>
+      <button type="button" class="report-filter-button" data-report-status="En curso" aria-pressed="false">En curso</button>
+      <button type="button" class="report-filter-button" data-report-status="Resuelto" aria-pressed="false">Resueltos</button>
+    </div>
+    <p class="report-filter-count" id="report-filter-count" aria-live="polite"></p>
+  </div>
   <section aria-label="Lista de reportes" class="report-list" id="report-list">
     <p class="service-desc">Cargando reportes...</p>
   </section>

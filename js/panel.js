@@ -75,6 +75,23 @@ document.addEventListener("DOMContentLoaded", () => {
   const reportList = document.querySelector("#report-list");
   if (!reportList) return;
 
+  const reportSearch = document.querySelector("#report-search");
+  const reportFilterButtons = [...document.querySelectorAll("[data-report-status]")];
+  let activeReportStatus = "all";
+
+  reportSearch?.addEventListener("input", applyReportFilters);
+  reportFilterButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      activeReportStatus = button.dataset.reportStatus || "all";
+      reportFilterButtons.forEach((filterButton) => {
+        const selected = filterButton === button;
+        filterButton.classList.toggle("is-active", selected);
+        filterButton.setAttribute("aria-pressed", String(selected));
+      });
+      applyReportFilters();
+    });
+  });
+
   loadSession().then(async (user) => {
     if (!user) return;
 
@@ -109,12 +126,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!reports.length) {
       showEmptyReports();
+      applyReportFilters();
       return;
     }
 
     reports.forEach((report) => {
       const row = document.createElement("article");
       row.className = "report-row";
+      row.dataset.status = report.status || "Pendiente";
+      row.dataset.search = [
+        report.description,
+        report.category,
+        report.location,
+        report.reporterName,
+        user.rol === "admin"
+          ? report.createdByRole === "admin" ? "administrador privado" : "usuario"
+          : ""
+      ].filter(Boolean).join(" ").toLocaleLowerCase("es");
 
       const content = document.createElement("div");
       const title = document.createElement("h3");
@@ -197,8 +225,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             badge.textContent = result.report.status;
             badge.className = "badge " + badgeClass(result.report.status);
+            row.dataset.status = result.report.status;
             saveButton.textContent = "Actualizado";
             updateReportCounts();
+            applyReportFilters();
           } catch (error) {
             saveButton.textContent = error.message;
           } finally {
@@ -227,7 +257,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
             row.remove();
             updateReportCounts();
-            if (!reportList.querySelector(".report-row")) showEmptyReports();
+            if (!reportList.querySelector(".report-row")) {
+              reportList.replaceChildren();
+              showEmptyReports();
+            }
+            applyReportFilters();
           } catch (error) {
             deleteButton.textContent = error.message || "No se pudo eliminar";
             deleteButton.disabled = false;
@@ -241,6 +275,39 @@ document.addEventListener("DOMContentLoaded", () => {
       reportList.append(row);
     });
     updateReportCounts();
+    applyReportFilters();
+  }
+
+  function applyReportFilters() {
+    const searchTerm = (reportSearch?.value || "").trim().toLocaleLowerCase("es");
+    const rows = [...reportList.querySelectorAll(".report-row")];
+    let visibleCount = 0;
+
+    rows.forEach((row) => {
+      const matchesStatus = activeReportStatus === "all" || row.dataset.status === activeReportStatus;
+      const matchesSearch = !searchTerm || row.dataset.search.includes(searchTerm);
+      row.hidden = !(matchesStatus && matchesSearch);
+      if (!row.hidden) visibleCount += 1;
+    });
+
+    const resultCount = document.querySelector("#report-filter-count");
+    if (resultCount) {
+      resultCount.textContent = rows.length
+        ? `Mostrando ${visibleCount} de ${rows.length} reporte(s)`
+        : "";
+    }
+
+    const noMatches = reportList.querySelector(".report-filter-empty");
+    if (rows.length && visibleCount === 0) {
+      if (!noMatches) {
+        const message = document.createElement("p");
+        message.className = "service-desc report-filter-empty";
+        message.textContent = "No se encontraron reportes con esos filtros.";
+        reportList.append(message);
+      }
+    } else {
+      noMatches?.remove();
+    }
   }
 
   function updateReportCounts() {
@@ -256,7 +323,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function showEmptyReports() {
     const empty = document.createElement("p");
-    empty.className = "service-desc";
+    empty.className = "service-desc report-list-empty";
     empty.textContent = "Todavía no tienes reportes registrados.";
     reportList.append(empty);
   }

@@ -183,6 +183,88 @@
   transform: translateY(-1px);
 }
 
+.report-tools {
+  display: grid;
+  gap: 11px;
+  margin-bottom: 14px;
+}
+
+.report-search-box {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 13px;
+  color: var(--muted);
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  box-shadow: 0 3px 10px rgba(20, 45, 55, 0.035);
+}
+
+.report-search-box:focus-within {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(46, 113, 128, 0.12);
+}
+
+.report-search-box > span {
+  font-size: 23px;
+  line-height: 1;
+}
+
+.report-search-box input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 0;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  font-size: 13px;
+}
+
+.report-search-box input::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+.report-filter-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.report-filter-button {
+  min-height: 34px;
+  padding: 5px 12px;
+  color: var(--muted);
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.report-filter-button:hover {
+  border-color: var(--navy);
+  color: var(--navy);
+}
+
+.report-filter-button.is-active {
+  color: white;
+  background: var(--navy);
+  border-color: var(--navy);
+}
+
+.report-filter-count {
+  margin: -3px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
 .report-row {
   position: relative;
   display: flex;
@@ -334,6 +416,29 @@
 
 :root[data-theme="dark"] .dashboard-section-title {
   color: var(--navy-deep);
+}
+
+:root[data-theme="dark"] .report-search-box {
+  color: var(--muted);
+  background: var(--white);
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .report-filter-button {
+  color: var(--muted);
+  background: var(--white);
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .report-filter-button:hover {
+  color: #e0edf2;
+  border-color: var(--teal);
+}
+
+:root[data-theme="dark"] .report-filter-button.is-active {
+  color: #fff;
+  background: var(--navy);
+  border-color: var(--navy);
 }
 
 :root[data-theme="dark"] .report-title {

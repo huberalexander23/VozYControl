@@ -1,8 +1,29 @@
 const router = require("express").Router();
 const passport = require("passport");
 const rateLimit = require("express-rate-limit");
-const { registrar, login, perfil, logout, iniciarSesion } = require("../controllers/auth.controller");
+const multer = require("multer");
+const {
+  registrar,
+  login,
+  perfil,
+  actualizarPerfil,
+  fotoPerfil,
+  logout,
+  iniciarSesion
+} = require("../controllers/auth.controller");
 const { verificarToken } = require("../middlewares/auth.middleware");
+
+const profilePhotoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, callback) => {
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowed.includes(file.mimetype)) {
+      return callback(new Error("La foto debe ser JPG, PNG o WEBP."));
+    }
+    callback(null, true);
+  }
+});
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -15,6 +36,8 @@ const loginLimiter = rateLimit({
 router.post("/registro", loginLimiter, registrar);
 router.post("/login", loginLimiter, login);
 router.get("/perfil", verificarToken, perfil);
+router.get("/perfil/foto", verificarToken, fotoPerfil);
+router.patch("/perfil", verificarToken, profilePhotoUpload.single("foto"), actualizarPerfil);
 router.post("/logout", logout);
 
 router.get("/google", (req, res, next) => {

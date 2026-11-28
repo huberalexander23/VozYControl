@@ -20,10 +20,10 @@
   </div>
   <section class="auth-panel" id="panel-login" role="tabpanel" aria-labelledby="tab-login">
     <form id="login-form" novalidate>
+      <p id="login-status" class="form-note auth-alert" role="status" aria-live="assertive" aria-atomic="true" hidden></p>
       <div class="field"><label for="login-email">Correo electrónico</label><input type="email" id="login-email" name="email" placeholder="nombre@correo.com" autocomplete="email" required></div>
       <div class="field"><label for="login-password">Contraseña</label><input type="password" id="login-password" name="password" placeholder="Ingresa tu contraseña" autocomplete="current-password" required></div>
       <button type="submit" class="btn btn-accent btn-full">Continuar</button>
-      <p id="login-status" class="form-note" role="status" aria-live="polite" hidden></p>
       <a class="btn btn-secondary btn-full" href="/api/auth/google">Continuar con Google</a>
     </form>
   </section>

@@ -118,8 +118,21 @@ document.addEventListener("DOMContentLoaded", () => {
     status.textContent = message;
   }
 
+  function clearAuthMessage(form) {
+    const status = form.querySelector('[role="status"]');
+    if (!status) return;
+    status.hidden = true;
+    status.textContent = "";
+  }
+
   async function sendAuthForm(form, endpoint) {
-    if (!validateAccessForm(form)) return;
+    clearAuthMessage(form);
+    if (!validateAccessForm(form)) {
+      if (form.id === "login-form") {
+        showAuthMessage(form, "Campos inválidos o inexistentes.");
+      }
+      return;
+    }
     const button = form.querySelector('button[type="submit"]');
     if (button) button.disabled = true;
     const body = Object.fromEntries(new FormData(form).entries());
@@ -131,7 +144,12 @@ document.addEventListener("DOMContentLoaded", () => {
         body: JSON.stringify(body)
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.message || "No fue posible completar la operación.");
+      if (!response.ok) {
+        const message = form.id === "login-form" && [400, 401].includes(response.status)
+          ? "Campos inválidos o inexistentes."
+          : result.message || "No fue posible completar la operación.";
+        throw new Error(message);
+      }
       window.location.replace("panel.html");
     } catch (error) {
       showAuthMessage(form, error.message || "No se pudo conectar con el servidor.");
@@ -182,6 +200,38 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const protectedPage = Boolean(document.querySelector("#report-list, #report-form, #profile-name"));
+  function updateProfileDisplay(user, refreshPhoto = false) {
+    const nameElement = document.querySelector("#profile-name");
+    if (nameElement) nameElement.textContent = user.nombre;
+
+    const emailElement = document.querySelector("#profile-email");
+    if (emailElement) emailElement.textContent = user.email;
+
+    const phoneDisplay = document.querySelector("#profile-phone-display");
+    if (phoneDisplay) phoneDisplay.textContent = user.telefono || "No registrado";
+
+    const phoneInput = document.querySelector("#profile-phone");
+    if (phoneInput) phoneInput.value = user.telefono || "";
+
+    const avatar = document.querySelector(".profile-avatar");
+    if (!avatar) return;
+
+    const initials = user.nombre.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+    avatar.textContent = initials;
+    if (user.hasProfilePhoto) {
+      const image = document.createElement("img");
+      image.className = "profile-avatar-image";
+      image.alt = "";
+      image.src = refreshPhoto
+        ? `/api/auth/perfil/foto?v=${Date.now()}`
+        : "/api/auth/perfil/foto";
+      image.addEventListener("error", () => {
+        avatar.textContent = initials;
+      }, { once: true });
+      avatar.replaceChildren(image);
+    }
+  }
+
   const sessionPromise = protectedPage
     ? fetch("/api/auth/perfil", { credentials: "same-origin" })
         .then(async (response) => {
@@ -191,16 +241,11 @@ document.addEventListener("DOMContentLoaded", () => {
           }
           const result = await response.json();
           const user = result.usuario;
-          ["#dashboard-name", "#profile-name"].forEach((selector) => {
-            const element = document.querySelector(selector);
-            if (element) element.textContent = user.nombre;
-          });
+          const dashboardName = document.querySelector("#dashboard-name");
+          if (dashboardName) dashboardName.textContent = user.nombre;
+          updateProfileDisplay(user);
           const reportsHeading = document.querySelector("#reports-heading");
           if (reportsHeading && user.rol === "admin") reportsHeading.textContent = "Gestión de reportes";
-          const emailElement = document.querySelector("#profile-email");
-          if (emailElement) emailElement.textContent = user.email;
-          const avatar = document.querySelector(".profile-avatar");
-          if (avatar) avatar.textContent = user.nombre.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
           return user;
         })
         .catch(() => {
@@ -208,6 +253,54 @@ document.addEventListener("DOMContentLoaded", () => {
           return null;
         })
     : Promise.resolve(null);
+
+  const profileForm = document.querySelector("#profile-form");
+  profileForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const user = await sessionPromise;
+    if (!user) {
+      window.location.replace("login.html");
+      return;
+    }
+
+    const submitButton = profileForm.querySelector('button[type="submit"]');
+    const status = document.querySelector("#profile-status");
+    if (submitButton) submitButton.disabled = true;
+    if (status) {
+      status.hidden = false;
+      status.textContent = "Guardando cambios...";
+    }
+
+    try {
+      const formData = new FormData(profileForm);
+      const photoInput = profileForm.querySelector("#profile-photo");
+      if (!photoInput?.files?.length) formData.delete("foto");
+
+      const response = await fetch("/api/auth/perfil", {
+        method: "PATCH",
+        credentials: "same-origin",
+        body: formData
+      });
+      const result = await response.json();
+      if (response.status === 401) {
+        window.location.replace("login.html");
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(result.message || "No se pudo actualizar el perfil.");
+      }
+
+      updateProfileDisplay(result.usuario, true);
+      if (status) status.textContent = result.message || "Perfil actualizado correctamente.";
+      profileForm.reset();
+      const phoneInput = document.querySelector("#profile-phone");
+      if (phoneInput) phoneInput.value = result.usuario.telefono || "";
+    } catch (error) {
+      if (status) status.textContent = error.message || "No se pudo actualizar el perfil.";
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
+  });
 
   document.querySelectorAll("[data-auth-logout]").forEach((link) => {
     link.addEventListener("click", async (event) => {

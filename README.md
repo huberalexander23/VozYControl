@@ -196,12 +196,6 @@ VozYControl/
 ├── perfil.html             # Perfil del usuario
 ├── server.js               # Servidor Express y API de reportes
 └── package.json
-```
-
-## Estado actual del proyecto
-
-En la documentación dejamos separado lo que ya funciona de lo que todavía no hemos desarrollado por completo. Por ejemplo, actualmente no contamos con una opción para eliminar reportes ni con un sistema para renovar automáticamente los JWT. Tampoco tenemos usuarios de demostración precargados ni una suite de pruebas automatizadas configurada en el proyecto.
-
 ---
 
 **VozYControl — BY Defenders**  
